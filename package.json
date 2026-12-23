@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "sample": "electron . --sample",
-    "test": "node --test --no-warnings test/*.test.js",
+    "test": "node --test --test-timeout=60000 --no-warnings test/*.test.js",
     "app": "node scripts/build-app.mjs"
   },
   "engines": {

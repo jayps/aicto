@@ -19,17 +19,26 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npm test
+        timeout-minutes: 5
       - run: npm run app
-      - name: The app opens and stays open
+        if: always()
+      - name: The window works on the samples
+        if: always()
+        timeout-minutes: 3
+        run: |
+          npm install --no-save playwright-core
+          node test/window.mjs
+      - name: The built app opens and stays open
+        if: always()
+        timeout-minutes: 3
         run: |
           codesign --verify --deep "AI CTO.app"
-          "AI CTO.app/Contents/MacOS/AI CTO" --sample > app.log 2>&1 & pid=$!
-          sleep 25; cat app.log; kill -0 $pid; screencapture -x shot.png || true; kill $pid
+          "AI CTO.app/Contents/MacOS/AI CTO" > pictures/app.log 2>&1 & pid=$!
+          sleep 15; cat pictures/app.log; kill -0 $pid; screencapture -x pictures/screen.png || true; kill $pid
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mac
           path: |
-            shot.png
-            app.log
+            pictures
           if-no-files-found: ignore
