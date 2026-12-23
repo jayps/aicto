@@ -22,7 +22,7 @@ export class Box {
     if (this.off) return [cmd, args];
     this.up ||= (async () => {
       const { SandboxManager: m } = await import('@anthropic-ai/sandbox-runtime');
-      const x = path.join(this.dir, 'empty'); fs.mkdirSync(x, { recursive: true }); process.chdir(x); fs.mkdirSync('/tmp/claude', { recursive: true }); // it guards settings files below the current folder, which must not be the whole disk
+      const x = path.join(this.dir, 'empty'); fs.mkdirSync(x, { recursive: true }); this.was = process.cwd(); process.chdir(x); fs.mkdirSync('/tmp/claude', { recursive: true }); // it guards settings files below the current folder, which must not be the whole disk
       await m.initialize({ network: { allowedDomains: SITES, deniedDomains: [], strictAllowlist: true, allowLocalBinding: true, allowMachLookup: ['com.apple.FSEvents'] }, filesystem: { denyRead: [], allowWrite: [], denyWrite: [] } }); return m;
     })();
     let m; try { m = await this.up; } catch (e) { this.up = null; throw new Error('The sandbox could not start, so nothing was run. ' + e.message); }
@@ -30,5 +30,5 @@ export class Box {
     return ['/bin/bash', ['-c', await m.wrapWithSandbox(line, '/bin/bash', { filesystem: { ...this.files(ws), denyWrite: [] } })]];
   }
   async run(cmd, args, { ws, env, ...o }) { const [c, a] = await this.wrap(cmd, args, ws); return run(c, a, { ...o, env: { ...env, ...this.env }, group: true }); }
-  async close() { if (this.up) await (await this.up.catch(() => null))?.reset().catch(() => {}); this.up = null; }
+  async close() { if (this.up) await (await this.up.catch(() => null))?.reset().catch(() => {}); this.up = null; if (this.was) process.chdir(this.was); this.was = null; }
 }
