@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 
 export const home = os.homedir();
 export const sleep = (ms, signal) => new Promise((ok, no) => {
+  if (signal?.aborted) return no(new Stopped('stopped'));
   const t = setTimeout(ok, ms);
   signal?.addEventListener('abort', () => { clearTimeout(t); no(new Stopped('stopped')); }, { once: true });
 });
