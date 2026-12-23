@@ -1,0 +1,35 @@
+# Tries the app on a real Mac. GitHub's Macs are free for public repositories, so this switches itself off if the repository goes private.
+name: Mac
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run app
+      - name: The app opens and stays open
+        run: |
+          codesign --verify --deep "AI CTO.app"
+          "AI CTO.app/Contents/MacOS/AI CTO" --sample > app.log 2>&1 & pid=$!
+          sleep 25; cat app.log; kill -0 $pid; screencapture -x shot.png || true; kill $pid
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: |
+            shot.png
+            app.log
+          if-no-files-found: ignore
